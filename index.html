@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>A股尾盘量化策略 · 模拟盘看板</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-2: #1b2640;
+      --border: #24324f;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --up: #ef4444;      /* A股红涨 */
+      --up-bg: rgba(239,68,68,0.14);
+      --down: #22c55e;    /* A股绿跌 */
+      --down-bg: rgba(34,197,94,0.14);
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0 0 76px 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 14px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .title { font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .badge-live {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(56,189,248,0.14); color: var(--accent);
+      border: 1px solid rgba(56,189,248,0.3);
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; white-space: nowrap;
+    }
+    .dot-pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    .hero {
+      background: linear-gradient(135deg, #16223b 0%, #10192d 100%);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; margin-bottom: 14px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+    }
+    @media (min-width: 640px) { .hero { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-label { font-size: 11px; color: var(--muted); }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .section-title {
+      font-size: 15px; font-weight: 700; margin: 16px 0 10px 0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .grid-cards { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) { .grid-cards { grid-template-columns: repeat(2, 1fr); } }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px;
+    }
+    .strat-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .strat-name { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 7px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .pill {
+      font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .pill.up { background: var(--up-bg); color: var(--up); }
+    .pill.down { background: var(--down-bg); color: var(--down); }
+    .pill.flat { background: rgba(148,163,184,0.15); color: var(--muted); }
+    .strat-metrics {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .m-lbl { font-size: 11px; color: var(--muted); }
+    .m-val { font-size: 13px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .chart-box { width: 100%; overflow-x: auto; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .fbtn {
+      background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .fbtn.active { background: var(--accent); color: #082f49; border-color: var(--accent); font-weight: 700; }
+    .trade-item {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    }
+    .trade-top { display: flex; justify-content: space-between; align-items: center; }
+    .stock-title { font-weight: 700; font-size: 15px; }
+    .stock-code { font-size: 12px; color: var(--muted); margin-left: 6px; }
+    .trade-meta {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px;
+      margin-top: 8px; font-size: 12px; color: var(--muted);
+    }
+    @media (min-width: 640px) { .trade-meta { grid-template-columns: repeat(4, 1fr); } }
+    .trade-meta b { color: var(--text); font-weight: 600; }
+    .empty {
+      text-align: center; padding: 28px 14px; color: var(--muted);
+      background: var(--card); border: 1px dashed var(--border); border-radius: 12px;
+    }
+    .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 560px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 62px;
+      background: rgba(11,17,32,0.95); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); z-index: 99;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 11px; gap: 3px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--accent); font-weight: 700; }
+    .nav-ico { font-size: 16px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <div class="title">A股尾盘量化 · 2个月模拟盘看板</div>
+        <div class="sub" id="updated-text">数据更新中...</div>
+      </div>
+      <div class="badge-live"><span class="dot-pulse"></span>红涨绿跌 · 每日更新</div>
+    </div>
+
+    <div class="hero" id="hero-kpis"></div>
+
+    <!-- Tab 1: 总览 -->
+    <div class="tab-panel active" id="panel-overview">
+      <div class="section-title"><span>4套策略排行榜（各¥10万本金）</span></div>
+      <div class="grid-cards" id="strategy-cards"></div>
+
+      <div class="section-title"><span>每日净值走势对比</span></div>
+      <div class="card">
+        <div class="chart-box" id="equity-chart"></div>
+        <div class="legend" id="chart-legend"></div>
+      </div>
+    </div>
+
+    <!-- Tab 2: 当前持仓 -->
+    <div class="tab-panel" id="panel-positions">
+      <div class="section-title"><span>当前隔夜持仓（待次日09:35卖出）</span></div>
+      <div id="positions-list"></div>
+    </div>
+
+    <!-- Tab 3: 每日买卖记录 -->
+    <div class="tab-panel" id="panel-trades">
+      <div class="section-title"><span>每日模拟买卖明细</span></div>
+      <div class="filters" id="trade-filters"></div>
+      <div id="trades-list"></div>
+    </div>
+
+    <!-- Tab 4: 历史回测对照 -->
+    <div class="tab-panel" id="panel-backtest">
+      <div class="section-title"><span>历史2个月回测对照（含税费与滑点）</span></div>
+      <div class="card tbl-wrap" id="backtest-table"></div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('overview', this)"><span class="nav-ico">📊</span>总览</button>
+    <button class="nav-btn" onclick="switchTab('positions', this)"><span class="nav-ico">💼</span>持仓</button>
+    <button class="nav-btn" onclick="switchTab('trades', this)"><span class="nav-ico">🔁</span>买卖明细</button>
+    <button class="nav-btn" onclick="switchTab('backtest', this)"><span class="nav-ico">🧪</span>回测对比</button>
+  </nav>
+
+  <script>
+    const DATA = {"updated_at":"2026-11-26 15:06:18","index_latest":{"index_code":"000001","trade_date":"2026-11-26","open":3490.14,"close":3465.39,"high":3497.81,"low":3460.78,"volume":374866399.0,"amount":504992008186.2,"pct_chg":-0.32},"accounts":[{"strategy_name":"S0_Baseline","short_name":"S0 原版8步","desc":"原版杨永兴8步法（基准对照）","color":"#94a3b8","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0},{"strategy_name":"S1_RegimeFilter","short_name":"S1 大盘择时","desc":"大盘择时 + 过热与长上影线过滤版","color":"#38bdf8","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0},{"strategy_name":"S2_MultiFactor_Rank","short_name":"S2 多因子打分","desc":"多因子 Z-Score 连续打分 + 双票分散版","color":"#a78bfa","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0},{"strategy_name":"S3_VolScaled_DynamicExit","short_name":"S3 波动率动态","desc":"ATR 波动率仓位管理 + 动态次日离场版","color":"#f59e0b","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0}],"open_positions":[],"closed_trades":[],"equity_curve":{"dates":[],"series":{"S0_Baseline":{"name":"S0 原版8步","color":"#94a3b8","values":[]},"S1_RegimeFilter":{"name":"S1 大盘择时","color":"#38bdf8","values":[]},"S2_MultiFactor_Rank":{"name":"S2 多因子打分","color":"#a78bfa","values":[]},"S3_VolScaled_DynamicExit":{"name":"S3 波动率动态","color":"#f59e0b","values":[]}}},"backtest":[]};
+    let currentFilter = 'ALL';
+
+    function fmtMoney(v) { return '¥' + Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function fmtPct(v) { const n = Number(v); return (n > 0 ? '+' : '') + n.toFixed(2) + '%'; }
+    function clsSign(v) { return Number(v) > 0 ? 'up' : (Number(v) < 0 ? 'down' : 'flat'); }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('panel-' + id).classList.add('active');
+      btn.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderHeaderAndHero() {
+      const idx = DATA.index_latest;
+      const idxStr = idx ? ` | 上证指数 ${Number(idx.close).toFixed(2)} (${fmtPct(idx.pct_chg)})` : '';
+      document.getElementById('updated-text').textContent = `更新时间：${DATA.updated_at}${idxStr}`;
+
+      const best = DATA.accounts[0] || { short_name: '-', return_pct: 0, equity: 100000 };
+      const totalTrades = DATA.accounts.reduce((s, a) => s + a.total_trades, 0);
+      const totalWins = DATA.accounts.reduce((s, a) => s + a.win_trades, 0);
+      const wr = totalTrades > 0 ? (totalWins / totalTrades * 100).toFixed(1) + '%' : '-';
+      const openCnt = DATA.open_positions.length;
+
+      document.getElementById('hero-kpis').innerHTML = `
+        <div><div class="kpi-label">领跑策略</div><div class="kpi-val" style="font-size:16px;">${best.short_name}</div><div class="kpi-sub ${clsSign(best.return_pct)}">${fmtPct(best.return_pct)}</div></div>
+        <div><div class="kpi-label">最高账户净值</div><div class="kpi-val ${clsSign(best.pnl)}">${fmtMoney(best.equity)}</div><div class="kpi-sub">初始 ¥100,000</div></div>
+        <div><div class="kpi-label">当前隔夜持仓</div><div class="kpi-val">${openCnt} 笔</div><div class="kpi-sub">次日09:35自动平仓</div></div>
+        <div><div class="kpi-label">累计完结 / 胜率</div><div class="kpi-val">${totalTrades} 笔</div><div class="kpi-sub">综合胜率 ${wr}</div></div>
+      `;
+    }
+
+    function renderStrategies() {
+      document.getElementById('strategy-cards').innerHTML = DATA.accounts.map((a, idx) => `
+        <div class="card">
+          <div class="strat-head">
+            <div class="strat-name"><span class="swatch" style="background:${a.color}"></span>#${idx + 1} ${a.short_name}</div>
+            <span class="pill ${clsSign(a.return_pct)}">${fmtPct(a.return_pct)}</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted);">${a.desc}</div>
+          <div class="strat-metrics">
+            <div><div class="m-lbl">当前净值</div><div class="m-val">${fmtMoney(a.equity)}</div></div>
+            <div><div class="m-lbl">累计盈亏</div><div class="m-val ${clsSign(a.pnl)}">${a.pnl >= 0 ? '+' : ''}${a.pnl.toFixed(2)}</div></div>
+            <div><div class="m-lbl">胜率 / 笔数</div><div class="m-val">${a.win_rate}% (${a.total_trades})</div></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderEquityChart() {
+      const ec = DATA.equity_curve;
+      const box = document.getElementById('equity-chart');
+      const leg = document.getElementById('chart-legend');
+      if (!ec.dates || ec.dates.length < 2) {
+        box.innerHTML = '<div class="empty" style="border:none;">模拟盘启动后，每日 09:35 结算将自动绘制 4 套策略净值对比曲线。</div>';
+        leg.innerHTML = '';
+        return;
+      }
+      const w = 640, h = 230, padL = 56, padR = 16, padT = 18, padB = 30;
+      const allVals = Object.values(ec.series).flatMap(s => s.values);
+      const minV = Math.min(...allVals, 98000);
+      const maxV = Math.max(...allVals, 102000);
+      const range = Math.max(maxV - minV, 100);
+      const xAt = i => padL + (i / (ec.dates.length - 1)) * (w - padL - padR);
+      const yAt = v => h - padB - ((v - minV) / range) * (h - padT - padB);
+
+      let lines = '';
+      Object.values(ec.series).forEach(s => {
+        const pts = s.values.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
+        lines += `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" points="${pts}" />`;
+      });
+      const baseY = yAt(100000).toFixed(1);
+      box.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
+          <line x1="${padL}" y1="${baseY}" x2="${w - padR}" y2="${baseY}" stroke="#334155" stroke-dasharray="4 4" />
+          <text x="6" y="${yAt(maxV) + 4}" fill="#94a3b8" font-size="10">${maxV.toFixed(0)}</text>
+          <text x="6" y="${baseY}" fill="#94a3b8" font-size="10">100000</text>
+          <text x="6" y="${yAt(minV) + 4}" fill="#94a3b8" font-size="10">${minV.toFixed(0)}</text>
+          <text x="${padL}" y="${h - 8}" fill="#94a3b8" font-size="10">${ec.dates[0]}</text>
+          <text x="${w - padR - 64}" y="${h - 8}" fill="#94a3b8" font-size="10">${ec.dates[ec.dates.length - 1]}</text>
+          ${lines}
+        </svg>`;
+      leg.innerHTML = Object.values(ec.series).map(s => `<span><i class="swatch" style="background:${s.color};margin-right:5px;"></i>${s.name}</span>`).join('');
+    }
+
+    function renderPositions() {
+      const el = document.getElementById('positions-list');
+      if (!DATA.open_positions.length) {
+        el.innerHTML = '<div class="empty">当前空仓等待中。每个交易日 14:35 扫描若触发信号将自动显示在此。</div>';
+        return;
+      }
+      el.innerHTML = DATA.open_positions.map(p => `
+        <div class="trade-item">
+          <div class="trade-top">
+            <div><span class="stock-title">${p.name}</span><span class="stock-code">${p.code}</span></div>
+            <span class="pill flat">${p.short_name}</span>
+          </div>
+          <div class="trade-meta">
+            <div>买入日期：<b>${p.buy_date}</b></div>
+            <div>买入价：<b>¥${p.buy_price.toFixed(3)}</b></div>
+            <div>数量：<b>${p.shares} 股</b></div>
+            <div>投入成本：<b>${fmtMoney(p.cost)}</b></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTrades() {
+      const filters = [{ id: 'ALL', label: '全部策略' }, ...DATA.accounts.map(a => ({ id: a.strategy_name, label: a.short_name }))];
+      document.getElementById('trade-filters').innerHTML = filters.map(f =>
+        `<button class="fbtn ${currentFilter === f.id ? 'active' : ''}" onclick="setFilter('${f.id}')">${f.label}</button>`
+      ).join('');
+
+      const rows = currentFilter === 'ALL' ? DATA.closed_trades : DATA.closed_trades.filter(t => t.strategy_name === currentFilter);
+      const el = document.getElementById('trades-list');
+      if (!rows.length) {
+        el.innerHTML = '<div class="empty">暂无已平仓交易记录。执行模拟买卖或同步真实数据后将按日期倒序展示。</div>';
+        return;
+      }
+      el.innerHTML = rows.map(t => `
+        <div class="trade-item">
+          <div class="trade-top">
+            <div><span class="stock-title">${t.name}</span><span class="stock-code">${t.code} · ${t.short_name}</span></div>
+            <span class="pill ${clsSign(t.net_pnl)}">${t.net_pnl >= 0 ? '+' : ''}${t.net_pnl.toFixed(2)}元 (${fmtPct(t.net_return_pct)})</span>
+          </div>
+          <div class="trade-meta">
+            <div>买入：<b>${t.buy_date} @ ¥${t.buy_price.toFixed(2)}</b></div>
+            <div>卖出：<b>${t.sell_date} @ ¥${t.sell_price.toFixed(2)}</b></div>
+            <div>股数 / 费用：<b>${t.shares}股 / ¥${t.fees.toFixed(2)}</b></div>
+            <div>离场原因：<b>${t.exit_reason}</b></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setFilter(id) { currentFilter = id; renderTrades(); }
+
+    function renderBacktest() {
+      const el = document.getElementById('backtest-table');
+      if (!DATA.backtest.length) {
+        el.innerHTML = '<div class="empty" style="border:none;">尚未运行真实历史回测。运行 <code>ruby bin/tail_quant.rb backtest 42</code> 后将自动填充。</div>';
+        return;
+      }
+      el.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>策略</th><th>期末资金</th><th>总收益</th><th>胜率</th><th>盈亏比</th><th>夏普</th><th>最大回撤</th><th>笔数</th><th>p值</th></tr>
+          </thead>
+          <tbody>
+            ${DATA.backtest.map(r => `
+              <tr>
+                <td><b>${r.short_name}</b></td>
+                <td>${fmtMoney(r.final_capital)}</td>
+                <td class="${clsSign(r.total_return_pct)}"><b>${fmtPct(r.total_return_pct)}</b></td>
+                <td>${r.win_rate_pct}%</td>
+                <td>${r.payoff_ratio}</td>
+                <td>${r.sharpe_ratio}</td>
+                <td>${r.max_drawdown_pct}%</td>
+                <td>${r.trade_count}</td>
+                <td>${r.p_value}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    renderHeaderAndHero();
+    renderStrategies();
+    renderEquityChart();
+    renderPositions();
+    renderTrades();
+    renderBacktest();
+  </script>
+</body>
+</html>
