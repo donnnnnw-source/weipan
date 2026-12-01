@@ -122,6 +122,18 @@
     .pill.down { background: var(--down-bg); color: var(--down); border: 1px solid var(--down-bd); }
     .pill.flat { background: rgba(148,163,184,0.12); color: var(--text-2); border: 1px solid var(--border-soft); }
     .pill.open { background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-bd); }
+    .tag-legacy {
+      display: inline-block; font-size: 10px; font-weight: 700;
+      color: #94a3b8; background: rgba(148,163,184,0.14);
+      border: 1px solid rgba(148,163,184,0.28);
+      padding: 1px 6px; border-radius: 5px; margin-left: 5px; vertical-align: middle;
+    }
+    .tag-resonance {
+      display: inline-block; font-size: 10.5px; font-weight: 800;
+      color: #fbbf24; background: rgba(245,158,11,0.16);
+      border: 1px solid rgba(245,158,11,0.40);
+      padding: 1px 6px; border-radius: 5px; margin-left: 5px; vertical-align: middle;
+    }
     .strat-metrics {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
       margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-soft);
@@ -359,6 +371,7 @@
           <button class="chip open" data-st="OPEN" onclick="setStatusFilter('OPEN')">持仓中</button>
           <button class="chip win" data-st="WIN" onclick="setStatusFilter('WIN')">已盈利</button>
           <button class="chip loss" data-st="LOSS" onclick="setStatusFilter('LOSS')">已亏损</button>
+          <button class="chip" id="chip-hide-legacy" onclick="toggleHideLegacy()">隐藏旧版归档</button>
         </div>
         <select id="trade-sort" class="sort-select" onchange="setSort(this.value)">
           <option value="buy_desc">买入日期：最新在前</option>
@@ -394,15 +407,17 @@
   </nav>
 
   <script>
-    const DATA = {"updated_at":"2026-12-01 09:47:00","index_latest":{"index_code":"000001","trade_date":"2026-11-30","open":3600.54,"close":3674.49,"high":3674.49,"low":3592.51,"volume":643970960.0,"amount":1094820260000.0,"pct_chg":1.89},"market_state":{"trade_date":"2026-11-30","p_bull_pct":46.3,"bull_trend":false,"ma20_rising":false},"strategy_order":["S0_Baseline","S1_RegimeFilter","S2_MultiFactor_Rank","S3_VolScaled_DynamicExit","S4_Pullback_Swing"],"strategy_meta":{"S0_Baseline":{"short_name":"S0 原版8步(对照)","color":"#94a3b8","desc":"原版杨永兴8步法（基准对照）"},"S1_RegimeFilter":{"short_name":"S1 状态坍塌防守","color":"#38bdf8","desc":"状态坍塌防守派：S4信号 + Logistic牛市概率<22%主动防守 / Top2 / +10%止盈"},"S2_MultiFactor_Rank":{"short_name":"S2 正交5因子","color":"#a78bfa","desc":"横截面正交5因子派：Winsorize低换手正交Z-Score + 状态防守 / 3仓 / +10%止盈"},"S3_VolScaled_DynamicExit":{"short_name":"S3 贝叶斯半凯利","color":"#f59e0b","desc":"贝叶斯半凯利派：后验胜率动态半凯利仓位 + 回撤反脆弱缩仓 / 3仓 / +10%止盈"},"S4_Pullback_Swing":{"short_name":"S4 主力低吸(Top2)","color":"#10b981","desc":"主力冠军 S4-V3：MA20多头门控 + 低波缩量低吸 / Top2精选 / +10%止盈 / 15日波段"}},"paper_meta":{"first_buy_date":"2026-11-27","last_buy_date":"2026-11-30","total_orders":12,"open_count":0,"closed_count":12},"backtest_meta":{"run_id":"BT_20261130_232750","start_date":"2025-09-23","end_date":"2026-11-30"},"accounts":[{"strategy_name":"S4_Pullback_Swing","short_name":"S4 主力低吸(Top2)","desc":"主力冠军 S4-V3：MA20多头门控 + 低波缩量低吸 / Top2精选 / +10%止盈 / 15日波段","color":"#10b981","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"live_mv":0,"live_equity":100000.0,"live_pnl":0.0,"live_return_pct":0.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0,"all_orders_count":0},{"strategy_name":"S0_Baseline","short_name":"S0 原版8步(对照)","desc":"原版杨永兴8步法（基准对照）","color":"#94a3b8","initial_capital":100000.0,"cash":98881.32,"equity":98881.32,"live_mv":0,"live_equity":98881.32,"live_pnl":-1118.68,"live_return_pct":-1.12,"pnl":-1118.68,"return_pct":-1.12,"total_trades":3,"win_trades":1,"win_rate":33.3,"open_count":0,"all_orders_count":3},{"strategy_name":"S3_VolScaled_DynamicExit","short_name":"S3 贝叶斯半凯利","desc":"贝叶斯半凯利派：后验胜率动态半凯利仓位 + 回撤反脆弱缩仓 / 3仓 / +10%止盈","color":"#f59e0b","initial_capital":100000.0,"cash":98402.2,"equity":98402.2,"live_mv":0,"live_equity":98402.2,"live_pnl":-1597.8,"live_return_pct":-1.6,"pnl":-1597.8,"return_pct":-1.6,"total_trades":4,"win_trades":1,"win_rate":25.0,"open_count":0,"all_orders_count":4},{"strategy_name":"S2_MultiFactor_Rank","short_name":"S2 正交5因子","desc":"横截面正交5因子派：Winsorize低换手正交Z-Score + 状态防守 / 3仓 / +10%止盈","color":"#a78bfa","initial_capital":100000.0,"cash":97332.85,"equity":97332.85,"live_mv":0,"live_equity":97332.85,"live_pnl":-2667.15,"live_return_pct":-2.67,"pnl":-2667.15,"return_pct":-2.67,"total_trades":4,"win_trades":1,"win_rate":25.0,"open_count":0,"all_orders_count":4},{"strategy_name":"S1_RegimeFilter","short_name":"S1 状态坍塌防守","desc":"状态坍塌防守派：S4信号 + Logistic牛市概率<22%主动防守 / Top2 / +10%止盈","color":"#38bdf8","initial_capital":100000.0,"cash":96749.29,"equity":96749.29,"live_mv":0,"live_equity":96749.29,"live_pnl":-3250.71,"live_return_pct":-3.25,"pnl":-3250.71,"return_pct":-3.25,"total_trades":1,"win_trades":0,"win_rate":0.0,"open_count":0,"all_orders_count":1}],"open_positions":[],"real_orders":[{"id":12,"s":"S3_VolScaled_DynamicExit","c":"002226","n":"江南化工","st":"CLOSED","bd":"2026-11-30","bp":6.179,"sh":5100,"cost":31519.52,"sd":"2026-12-01","sp":6.031,"ref_dt":null,"f":28.46,"p":-783.26,"r":-2.49,"stop":null,"tp":null,"sc":1.38,"er":"旧版隔夜持仓早盘自动清仓"},{"id":11,"s":"S3_VolScaled_DynamicExit","c":"603203","n":"快克智能","st":"CLOSED","bd":"2026-11-30","bp":36.254,"sh":600,"cost":21757.62,"sd":"2026-12-01","sp":35.417,"ref_dt":null,"f":21.06,"p":-523.26,"r":-2.4,"stop":null,"tp":null,"sc":1.7,"er":"旧版隔夜持仓早盘自动清仓"},{"id":10,"s":"S2_MultiFactor_Rank","c":"002226","n":"江南化工","st":"CLOSED","bd":"2026-11-30","bp":6.179,"sh":7200,"cost":44498.14,"sd":"2026-12-01","sp":6.031,"ref_dt":null,"f":40.17,"p":-1105.77,"r":-2.49,"stop":null,"tp":null,"sc":1.38,"er":"旧版隔夜持仓早盘自动清仓"},{"id":9,"s":"S2_MultiFactor_Rank","c":"603203","n":"快克智能","st":"CLOSED","bd":"2026-11-30","bp":36.254,"sh":1200,"cost":43513.94,"sd":"2026-12-01","sp":35.417,"ref_dt":null,"f":39.32,"p":-1043.72,"r":-2.4,"stop":null,"tp":null,"sc":1.7,"er":"旧版隔夜持仓早盘自动清仓"},{"id":8,"s":"S1_RegimeFilter","c":"603708","n":"家家悦","st":"CLOSED","bd":"2026-11-30","bp":10.786,"sh":8300,"cost":89542.6,"sd":"2026-12-01","sp":10.404,"ref_dt":null,"f":80.11,"p":-3250.71,"r":-3.63,"stop":null,"tp":null,"sc":3.19,"er":"旧版隔夜持仓早盘自动清仓"},{"id":7,"s":"S0_Baseline","c":"603708","n":"家家悦","st":"CLOSED","bd":"2026-11-30","bp":10.786,"sh":4400,"cost":47468.37,"sd":"2026-12-01","sp":10.404,"ref_dt":null,"f":42.47,"p":-1723.27,"r":-3.63,"stop":null,"tp":null,"sc":1.73,"er":"旧版隔夜持仓早盘自动清仓"},{"id":6,"s":"S0_Baseline","c":"002226","n":"江南化工","st":"CLOSED","bd":"2026-11-30","bp":6.179,"sh":7800,"cost":48206.32,"sd":"2026-12-01","sp":6.031,"ref_dt":null,"f":43.52,"p":-1197.92,"r":-2.49,"stop":null,"tp":null,"sc":1.79,"er":"旧版隔夜持仓早盘自动清仓"},{"id":5,"s":"S3_VolScaled_DynamicExit","c":"000593","n":"德龙汇能","st":"CLOSED","bd":"2026-11-27","bp":22.864,"sh":400,"cost":9150.69,"sd":"2026-11-30","sp":23.325,"ref_dt":null,"f":14.85,"p":169.55,"r":1.85,"stop":null,"tp":null,"sc":0.72,"er":"次日早盘自动平仓"},{"id":4,"s":"S3_VolScaled_DynamicExit","c":"603360","n":"百傲化学","st":"CLOSED","bd":"2026-11-27","bp":11.858,"sh":900,"cost":10677.31,"sd":"2026-11-30","sp":11.363,"ref_dt":null,"f":15.33,"p":-460.83,"r":-4.32,"stop":null,"tp":null,"sc":0.74,"er":"次日早盘自动平仓"},{"id":3,"s":"S2_MultiFactor_Rank","c":"000593","n":"德龙汇能","st":"CLOSED","bd":"2026-11-27","bp":22.864,"sh":900,"cost":20582.81,"sd":"2026-11-30","sp":23.325,"ref_dt":null,"f":20.92,"p":393.98,"r":1.91,"stop":null,"tp":null,"sc":0.72,"er":"次日早盘自动平仓"},{"id":2,"s":"S2_MultiFactor_Rank","c":"603360","n":"百傲化学","st":"CLOSED","bd":"2026-11-27","bp":11.858,"sh":1800,"cost":21349.61,"sd":"2026-11-30","sp":11.363,"ref_dt":null,"f":20.64,"p":-911.64,"r":-4.27,"stop":null,"tp":null,"sc":0.74,"er":"次日早盘自动平仓"},{"id":1,"s":"S0_Baseline","c":"000593","n":"德龙汇能","st":"CLOSED","bd":"2026-11-27","bp":22.864,"sh":4100,"cost":93762.09,"sd":"2026-11-30","sp":23.325,"ref_dt":null,"f":87.59,"p":1802.51,"r":1.92,"stop":null,"tp":null,"sc":1.62,"er":"次日早盘自动平仓"}],"equity_curve":{"dates":["2026-11-30","2026-12-01"],"series":{"S0_Baseline":{"name":"S0 原版8步(对照)","color":"#94a3b8","values":[101802.51,98881.32]},"S1_RegimeFilter":{"name":"S1 状态坍塌防守","color":"#38bdf8","values":[100000.0,96749.29]},"S2_MultiFactor_Rank":{"name":"S2 正交5因子","color":"#a78bfa","values":[99482.34,97332.85]},"S3_VolScaled_DynamicExit":{"name":"S3 贝叶斯半凯利","color":"#f59e0b","values":[99708.72,98402.2]},"S4_Pullback_Swing":{"name":"S4 主力低吸(Top2)","color":"#10b981","values":[100000.0,100000.0]}}},"backtest":[{"strategy_name":"S4_Pullback_Swing","short_name":"S4 主力低吸(Top2)","color":"#10b981","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":152919.04,"total_return_pct":52.92,"win_rate_pct":45.5,"payoff_ratio":2.39,"sharpe_ratio":1.79,"max_drawdown_pct":9.37,"trade_count":44,"p_value":0.019},{"strategy_name":"S1_RegimeFilter","short_name":"S1 状态坍塌防守","color":"#38bdf8","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":150620.93,"total_return_pct":50.62,"win_rate_pct":45.5,"payoff_ratio":2.4,"sharpe_ratio":1.74,"max_drawdown_pct":9.37,"trade_count":44,"p_value":0.02},{"strategy_name":"S2_MultiFactor_Rank","short_name":"S2 正交5因子","color":"#a78bfa","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":137432.91,"total_return_pct":37.43,"win_rate_pct":41.8,"payoff_ratio":2.36,"sharpe_ratio":1.61,"max_drawdown_pct":11.98,"trade_count":67,"p_value":0.025},{"strategy_name":"S3_VolScaled_DynamicExit","short_name":"S3 贝叶斯半凯利","color":"#f59e0b","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":123247.75,"total_return_pct":23.25,"win_rate_pct":41.3,"payoff_ratio":2.43,"sharpe_ratio":1.16,"max_drawdown_pct":8.82,"trade_count":63,"p_value":0.028},{"strategy_name":"S0_Baseline","short_name":"S0 原版8步(对照)","color":"#94a3b8","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":12335.29,"total_return_pct":-87.66,"win_rate_pct":23.2,"payoff_ratio":0.85,"sharpe_ratio":-8.48,"max_drawdown_pct":87.66,"trade_count":276,"p_value":1.0}]};
+    const DATA = {"updated_at":"2026-12-01 10:03:07","index_latest":{"index_code":"000001","trade_date":"2026-11-30","open":3600.54,"close":3674.49,"high":3674.49,"low":3592.51,"volume":643970960.0,"amount":1094820260000.0,"pct_chg":1.89},"market_state":{"trade_date":"2026-11-30","p_bull_pct":46.3,"bull_trend":false,"ma20_rising":false},"strategy_order":["S0_Baseline","S1_RegimeFilter","S2_MultiFactor_Rank","S3_VolScaled_DynamicExit","S4_Pullback_Swing"],"strategy_meta":{"S0_Baseline":{"short_name":"S0 原版8步(对照)","color":"#94a3b8","desc":"原版杨永兴8步法（基准对照）"},"S1_RegimeFilter":{"short_name":"S1 状态坍塌防守","color":"#38bdf8","desc":"状态坍塌防守派：S4信号 + Logistic牛市概率<22%主动防守 / Top2 / +10%止盈"},"S2_MultiFactor_Rank":{"short_name":"S2 正交5因子","color":"#a78bfa","desc":"横截面正交5因子派：Winsorize低换手正交Z-Score + 状态防守 / 3仓 / +10%止盈"},"S3_VolScaled_DynamicExit":{"short_name":"S3 贝叶斯半凯利","color":"#f59e0b","desc":"贝叶斯半凯利派：后验胜率动态半凯利仓位 + 回撤反脆弱缩仓 / 3仓 / +10%止盈"},"S4_Pullback_Swing":{"short_name":"S4 主力低吸(Top2)","color":"#10b981","desc":"主力冠军 S4-V3：MA20多头门控 + 低波缩量低吸 / Top2精选 / +10%止盈 / 15日波段"}},"paper_meta":{"first_buy_date":"2026-11-27","last_buy_date":"2026-11-30","total_orders":12,"open_count":0,"closed_count":12},"backtest_meta":{"run_id":"BT_20261130_232750","start_date":"2025-09-23","end_date":"2026-11-30"},"accounts":[{"strategy_name":"S1_RegimeFilter","short_name":"S1 状态坍塌防守","desc":"状态坍塌防守派：S4信号 + Logistic牛市概率<22%主动防守 / Top2 / +10%止盈","color":"#38bdf8","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"live_mv":0,"live_equity":100000.0,"live_pnl":0.0,"live_return_pct":0.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0,"all_orders_count":1},{"strategy_name":"S2_MultiFactor_Rank","short_name":"S2 正交5因子","desc":"横截面正交5因子派：Winsorize低换手正交Z-Score + 状态防守 / 3仓 / +10%止盈","color":"#a78bfa","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"live_mv":0,"live_equity":100000.0,"live_pnl":0.0,"live_return_pct":0.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0,"all_orders_count":4},{"strategy_name":"S3_VolScaled_DynamicExit","short_name":"S3 贝叶斯半凯利","desc":"贝叶斯半凯利派：后验胜率动态半凯利仓位 + 回撤反脆弱缩仓 / 3仓 / +10%止盈","color":"#f59e0b","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"live_mv":0,"live_equity":100000.0,"live_pnl":0.0,"live_return_pct":0.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0,"all_orders_count":4},{"strategy_name":"S4_Pullback_Swing","short_name":"S4 主力低吸(Top2)","desc":"主力冠军 S4-V3：MA20多头门控 + 低波缩量低吸 / Top2精选 / +10%止盈 / 15日波段","color":"#10b981","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"live_mv":0,"live_equity":100000.0,"live_pnl":0.0,"live_return_pct":0.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0,"all_orders_count":0},{"strategy_name":"S0_Baseline","short_name":"S0 原版8步(对照)","desc":"原版杨永兴8步法（基准对照）","color":"#94a3b8","initial_capital":100000.0,"cash":98881.32,"equity":98881.32,"live_mv":0,"live_equity":98881.32,"live_pnl":-1118.68,"live_return_pct":-1.12,"pnl":-1118.68,"return_pct":-1.12,"total_trades":3,"win_trades":1,"win_rate":33.3,"open_count":0,"all_orders_count":3}],"open_positions":[],"real_orders":[{"id":12,"s":"S3_VolScaled_DynamicExit","c":"002226","n":"江南化工","st":"CLOSED","legacy":true,"res":0,"bd":"2026-11-30","bp":6.179,"sh":5100,"cost":31519.52,"sd":"2026-12-01","sp":6.031,"ref_dt":null,"f":28.46,"p":-783.26,"r":-2.49,"stop":null,"tp":null,"sc":1.38,"er":"旧版隔夜持仓早盘自动清仓"},{"id":11,"s":"S3_VolScaled_DynamicExit","c":"603203","n":"快克智能","st":"CLOSED","legacy":true,"res":0,"bd":"2026-11-30","bp":36.254,"sh":600,"cost":21757.62,"sd":"2026-12-01","sp":35.417,"ref_dt":null,"f":21.06,"p":-523.26,"r":-2.4,"stop":null,"tp":null,"sc":1.7,"er":"旧版隔夜持仓早盘自动清仓"},{"id":10,"s":"S2_MultiFactor_Rank","c":"002226","n":"江南化工","st":"CLOSED","legacy":true,"res":0,"bd":"2026-11-30","bp":6.179,"sh":7200,"cost":44498.14,"sd":"2026-12-01","sp":6.031,"ref_dt":null,"f":40.17,"p":-1105.77,"r":-2.49,"stop":null,"tp":null,"sc":1.38,"er":"旧版隔夜持仓早盘自动清仓"},{"id":9,"s":"S2_MultiFactor_Rank","c":"603203","n":"快克智能","st":"CLOSED","legacy":true,"res":0,"bd":"2026-11-30","bp":36.254,"sh":1200,"cost":43513.94,"sd":"2026-12-01","sp":35.417,"ref_dt":null,"f":39.32,"p":-1043.72,"r":-2.4,"stop":null,"tp":null,"sc":1.7,"er":"旧版隔夜持仓早盘自动清仓"},{"id":8,"s":"S1_RegimeFilter","c":"603708","n":"家家悦","st":"CLOSED","legacy":true,"res":0,"bd":"2026-11-30","bp":10.786,"sh":8300,"cost":89542.6,"sd":"2026-12-01","sp":10.404,"ref_dt":null,"f":80.11,"p":-3250.71,"r":-3.63,"stop":null,"tp":null,"sc":3.19,"er":"旧版隔夜持仓早盘自动清仓"},{"id":7,"s":"S0_Baseline","c":"603708","n":"家家悦","st":"CLOSED","legacy":false,"res":0,"bd":"2026-11-30","bp":10.786,"sh":4400,"cost":47468.37,"sd":"2026-12-01","sp":10.404,"ref_dt":null,"f":42.47,"p":-1723.27,"r":-3.63,"stop":null,"tp":null,"sc":1.73,"er":"旧版隔夜持仓早盘自动清仓"},{"id":6,"s":"S0_Baseline","c":"002226","n":"江南化工","st":"CLOSED","legacy":false,"res":0,"bd":"2026-11-30","bp":6.179,"sh":7800,"cost":48206.32,"sd":"2026-12-01","sp":6.031,"ref_dt":null,"f":43.52,"p":-1197.92,"r":-2.49,"stop":null,"tp":null,"sc":1.79,"er":"旧版隔夜持仓早盘自动清仓"},{"id":5,"s":"S3_VolScaled_DynamicExit","c":"000593","n":"德龙汇能","st":"CLOSED","legacy":true,"res":0,"bd":"2026-11-27","bp":22.864,"sh":400,"cost":9150.69,"sd":"2026-11-30","sp":23.325,"ref_dt":null,"f":14.85,"p":169.55,"r":1.85,"stop":null,"tp":null,"sc":0.72,"er":"次日早盘自动平仓"},{"id":4,"s":"S3_VolScaled_DynamicExit","c":"603360","n":"百傲化学","st":"CLOSED","legacy":true,"res":0,"bd":"2026-11-27","bp":11.858,"sh":900,"cost":10677.31,"sd":"2026-11-30","sp":11.363,"ref_dt":null,"f":15.33,"p":-460.83,"r":-4.32,"stop":null,"tp":null,"sc":0.74,"er":"次日早盘自动平仓"},{"id":3,"s":"S2_MultiFactor_Rank","c":"000593","n":"德龙汇能","st":"CLOSED","legacy":true,"res":0,"bd":"2026-11-27","bp":22.864,"sh":900,"cost":20582.81,"sd":"2026-11-30","sp":23.325,"ref_dt":null,"f":20.92,"p":393.98,"r":1.91,"stop":null,"tp":null,"sc":0.72,"er":"次日早盘自动平仓"},{"id":2,"s":"S2_MultiFactor_Rank","c":"603360","n":"百傲化学","st":"CLOSED","legacy":true,"res":0,"bd":"2026-11-27","bp":11.858,"sh":1800,"cost":21349.61,"sd":"2026-11-30","sp":11.363,"ref_dt":null,"f":20.64,"p":-911.64,"r":-4.27,"stop":null,"tp":null,"sc":0.74,"er":"次日早盘自动平仓"},{"id":1,"s":"S0_Baseline","c":"000593","n":"德龙汇能","st":"CLOSED","legacy":false,"res":0,"bd":"2026-11-27","bp":22.864,"sh":4100,"cost":93762.09,"sd":"2026-11-30","sp":23.325,"ref_dt":null,"f":87.59,"p":1802.51,"r":1.92,"stop":null,"tp":null,"sc":1.62,"er":"次日早盘自动平仓"}],"equity_curve":{"dates":["2026-11-30","2026-12-01"],"series":{"S0_Baseline":{"name":"S0 原版8步(对照)","color":"#94a3b8","values":[101802.51,98881.32]},"S1_RegimeFilter":{"name":"S1 状态坍塌防守","color":"#38bdf8","values":[100000.0,100000.0]},"S2_MultiFactor_Rank":{"name":"S2 正交5因子","color":"#a78bfa","values":[100000.0,100000.0]},"S3_VolScaled_DynamicExit":{"name":"S3 贝叶斯半凯利","color":"#f59e0b","values":[100000.0,100000.0]},"S4_Pullback_Swing":{"name":"S4 主力低吸(Top2)","color":"#10b981","values":[100000.0,100000.0]}}},"backtest":[{"strategy_name":"S4_Pullback_Swing","short_name":"S4 主力低吸(Top2)","color":"#10b981","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":152919.04,"total_return_pct":52.92,"win_rate_pct":45.5,"payoff_ratio":2.39,"sharpe_ratio":1.79,"max_drawdown_pct":9.37,"trade_count":44,"p_value":0.019},{"strategy_name":"S1_RegimeFilter","short_name":"S1 状态坍塌防守","color":"#38bdf8","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":150620.93,"total_return_pct":50.62,"win_rate_pct":45.5,"payoff_ratio":2.4,"sharpe_ratio":1.74,"max_drawdown_pct":9.37,"trade_count":44,"p_value":0.02},{"strategy_name":"S2_MultiFactor_Rank","short_name":"S2 正交5因子","color":"#a78bfa","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":137432.91,"total_return_pct":37.43,"win_rate_pct":41.8,"payoff_ratio":2.36,"sharpe_ratio":1.61,"max_drawdown_pct":11.98,"trade_count":67,"p_value":0.025},{"strategy_name":"S3_VolScaled_DynamicExit","short_name":"S3 贝叶斯半凯利","color":"#f59e0b","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":123247.75,"total_return_pct":23.25,"win_rate_pct":41.3,"payoff_ratio":2.43,"sharpe_ratio":1.16,"max_drawdown_pct":8.82,"trade_count":63,"p_value":0.028},{"strategy_name":"S0_Baseline","short_name":"S0 原版8步(对照)","color":"#94a3b8","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":12335.29,"total_return_pct":-87.66,"win_rate_pct":23.2,"payoff_ratio":0.85,"sharpe_ratio":-8.48,"max_drawdown_pct":87.66,"trade_count":276,"p_value":1.0}]};
     const PAGE_SIZE = 40;
     const state = {
       strategy: 'ALL',
       status: 'ALL',
+      hideLegacy: false,
       query: '',
       sort: 'buy_desc',
       visibleCount: PAGE_SIZE
     };
+    const RACE_STRATEGIES = ['S1_RegimeFilter', 'S2_MultiFactor_Rank', 'S3_VolScaled_DynamicExit', 'S4_Pullback_Swing'];
 
     function fmtMoney(v) { return '¥' + Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function fmtSignedMoney(v) {
@@ -452,50 +467,52 @@
       const liveTag = liveState.lastQuoteAt ? ` | 行情实时 ${liveState.lastQuoteAt}${liveState.source ? '(' + liveState.source + ')' : ''}` : '';
       document.getElementById('updated-text').textContent = `快照：${DATA.updated_at}${liveTag}${idxStr}${probStr}`;
 
-      const accs = DATA.accounts || [];
-      const totalInit = accs.reduce((s, a) => s + (a.initial_capital ?? 100000), 0);
-      const totalCash = accs.reduce((s, a) => s + (a.cash ?? 0), 0);
-      const totalLiveMv = accs.reduce((s, a) => s + (a.live_mv ?? 0), 0);
-      const totalLiveAsset = accs.reduce((s, a) => s + (a.live_equity ?? a.equity ?? 0), 0);
+      // 顶部实战总账：严格只统计 S1-S4 4 套正期望赛马模型（剔除 S0 反面基准对照）
+      const raceAccs = (DATA.accounts || []).filter(a => RACE_STRATEGIES.includes(a.strategy_name));
+      const totalInit = raceAccs.reduce((s, a) => s + (a.initial_capital ?? 100000), 0);
+      const totalCash = raceAccs.reduce((s, a) => s + (a.cash ?? 0), 0);
+      const totalLiveMv = raceAccs.reduce((s, a) => s + (a.live_mv ?? 0), 0);
+      const totalLiveAsset = raceAccs.reduce((s, a) => s + (a.live_equity ?? a.equity ?? 0), 0);
       const totalLivePnl = totalLiveAsset - totalInit;
       const totalLiveRet = totalInit > 0 ? (totalLivePnl / totalInit * 100) : 0;
 
-      const realizedPnl = (DATA.real_orders || [])
+      const raceNewOrders = (DATA.real_orders || []).filter(o => RACE_STRATEGIES.includes(o.s) && !o.legacy);
+      const raceOpenCnt = raceNewOrders.filter(o => o.st === 'OPEN').length;
+      const realizedPnl = raceNewOrders
         .filter(o => o.st === 'CLOSED')
         .reduce((s, o) => s + (o.p || 0), 0);
       const floatPnl = totalLivePnl - realizedPnl;
 
       const pm = DATA.paper_meta || { total_orders: 0, open_count: 0, closed_count: 0, first_buy_date: null };
-      const totalClosed = accs.reduce((s, a) => s + a.total_trades, 0);
-      const totalWins = accs.reduce((s, a) => s + a.win_trades, 0);
+      const totalClosed = raceAccs.reduce((s, a) => s + a.total_trades, 0);
+      const totalWins = raceAccs.reduce((s, a) => s + a.win_trades, 0);
       const wr = totalClosed > 0 ? (totalWins / totalClosed * 100).toFixed(1) + '%' : '-';
-      const sinceTxt = pm.first_buy_date ? `自 ${pm.first_buy_date} 起` : '尚未建仓';
       const statusBadge = totalLivePnl > 0.005
         ? '<span class="pill up" style="font-size:11px;padding:1px 7px;">总体盈利</span>'
         : (totalLivePnl < -0.005
             ? '<span class="pill down" style="font-size:11px;padding:1px 7px;">总体亏损</span>'
-            : '<span class="pill flat" style="font-size:11px;padding:1px 7px;">总体持平</span>');
+            : '<span class="pill flat" style="font-size:11px;padding:1px 7px;">起跑持平</span>');
 
       document.getElementById('hero-kpis').innerHTML = `
         <div>
-          <div class="kpi-label">5方案合并实时总资产</div>
+          <div class="kpi-label">4套赛马合并实时总资产</div>
           <div class="kpi-val ${clsSign(totalLivePnl)}">${fmtMoney(totalLiveAsset)}</div>
-          <div class="kpi-sub">初始总本金 ${fmtMoney(totalInit)}（${accs.length}套）</div>
+          <div class="kpi-sub">初始 ${fmtMoney(totalInit)}（不含S0反面对照）</div>
         </div>
         <div>
-          <div class="kpi-label" style="display:flex;align-items:center;gap:6px;">5方案总体盈亏 ${statusBadge}</div>
+          <div class="kpi-label" style="display:flex;align-items:center;gap:6px;">4套赛马总体盈亏 ${statusBadge}</div>
           <div class="kpi-val ${clsSign(totalLivePnl)}">${fmtSignedMoney(totalLivePnl)} <span style="font-size:13px;font-weight:700;">(${fmtPct(totalLiveRet)})</span></div>
           <div class="kpi-sub">已实现 ${fmtSignedMoney(realizedPnl)} · 浮盈 ${fmtSignedMoney(floatPnl)}</div>
         </div>
         <div>
-          <div class="kpi-label">合并持仓市值 / 笔数</div>
+          <div class="kpi-label">赛马合并持仓市值 / 笔数</div>
           <div class="kpi-val">${fmtMoney(totalLiveMv)}</div>
-          <div class="kpi-sub">持仓 ${pm.open_count} 笔 · 现金 ${fmtMoney(totalCash)}</div>
+          <div class="kpi-sub">持仓 ${raceOpenCnt} 笔 · 现金 ${fmtMoney(totalCash)}</div>
         </div>
         <div>
-          <div class="kpi-label">5方案累计购买 / 胜率</div>
-          <div class="kpi-val">${pm.total_orders} 笔</div>
-          <div class="kpi-sub">${sinceTxt} · 完结${totalClosed}笔胜率 ${wr}</div>
+          <div class="kpi-label">新版赛马累计购买 / 胜率</div>
+          <div class="kpi-val">${raceNewOrders.length} 笔</div>
+          <div class="kpi-sub">12-01新赛马 · 完结胜率 ${wr} (含归档共${pm.total_orders}笔)</div>
         </div>
       `;
     }
@@ -505,10 +522,11 @@
         const showEq = a.live_equity ?? a.equity;
         const showPnl = a.live_pnl ?? a.pnl;
         const showRet = a.live_return_pct ?? a.return_pct;
+        const s0Tag = a.strategy_name === 'S0_Baseline' ? '<span class="tag-legacy">不计入顶部总账</span>' : '';
         return `
         <div class="card">
           <div class="strat-head">
-            <div class="strat-name"><span class="swatch" style="background:${a.color}"></span>#${idx + 1} ${escHtml(a.short_name)}</div>
+            <div class="strat-name"><span class="swatch" style="background:${a.color}"></span>#${idx + 1} ${escHtml(a.short_name)}${s0Tag}</div>
             <span class="pill ${clsSign(showRet)}">${fmtPct(showRet)}</span>
           </div>
           <div style="font-size:12px;color:var(--muted);min-height:18px;">${escHtml(a.desc)}</div>
@@ -578,10 +596,11 @@
         const badge = o.p !== null
           ? `<span class="pill ${clsSign(o.p)}">参考浮盈 ${fmtSignedMoney(o.p)} (${fmtPct(o.r)})</span>`
           : `<span class="pill open">持仓中</span>`;
+        const resTag = o.res >= 2 ? `<span class="tag-resonance" title="多套赛马策略同时选中，实盘请注意控制单票总仓位">🔥 ${o.res}/4共振</span>` : '';
         return `
           <div class="trade-item" style="border-left-color:${m.color};">
             <div class="trade-top">
-              <div><span class="stock-title">${escHtml(o.n)}</span><span class="stock-code">${escHtml(o.c)} · ${escHtml(m.short_name)}</span></div>
+              <div><span class="stock-title">${escHtml(o.n)}</span><span class="stock-code">${escHtml(o.c)} · ${escHtml(m.short_name)}</span>${resTag}</div>
               ${badge}
             </div>
             <div class="trade-meta">
@@ -597,6 +616,7 @@
 
     function setStrategyFilter(strat) { state.strategy = strat; state.visibleCount = PAGE_SIZE; renderOrders(); }
     function setStatusFilter(st) { state.status = st; state.visibleCount = PAGE_SIZE; renderOrders(); }
+    function toggleHideLegacy() { state.hideLegacy = !state.hideLegacy; state.visibleCount = PAGE_SIZE; renderOrders(); }
     function onSearchChange(val) { state.query = (val || '').trim().toLowerCase(); state.visibleCount = PAGE_SIZE; renderOrders(); }
     function setSort(val) { state.sort = val; state.visibleCount = PAGE_SIZE; renderOrders(); }
     function loadMoreOrders(all) { state.visibleCount = all ? 999999 : (state.visibleCount + PAGE_SIZE); renderOrders(); }
@@ -609,14 +629,17 @@
         : '累计 0 笔';
       document.getElementById('trades-range-badge').textContent = rangeTxt;
 
-      document.querySelectorAll('#status-chips .chip').forEach(b => {
+      document.querySelectorAll('#status-chips .chip[data-st]').forEach(b => {
         b.classList.toggle('active', b.dataset.st === state.status);
       });
+      const legBtn = document.getElementById('chip-hide-legacy');
+      if (legBtn) legBtn.classList.toggle('active', state.hideLegacy);
 
       // 各方案真实购买总笔数（固定顺序 S0 -> S4）
-      const counts = { ALL: all.length };
+      const scopedBase = state.hideLegacy ? all.filter(o => !o.legacy) : all;
+      const counts = { ALL: scopedBase.length };
       (DATA.strategy_order || []).forEach(s => { counts[s] = 0; });
-      all.forEach(o => { counts[o.s] = (counts[o.s] || 0) + 1; });
+      scopedBase.forEach(o => { counts[o.s] = (counts[o.s] || 0) + 1; });
 
       const filterItems = [{ id: 'ALL', label: '全部方案', color: '#38bdf8' }].concat(
         (DATA.strategy_order || []).map(s => ({ id: s, label: metaOf(s).short_name, color: metaOf(s).color }))
@@ -630,13 +653,13 @@
       `).join('');
 
       // 过滤
-      let rows = all.filter(o => {
+      let rows = scopedBase.filter(o => {
         if (state.strategy !== 'ALL' && o.s !== state.strategy) return false;
         if (state.status === 'OPEN' && o.st !== 'OPEN') return false;
         if (state.status === 'WIN' && !(o.st === 'CLOSED' && o.p > 0)) return false;
         if (state.status === 'LOSS' && !(o.st === 'CLOSED' && o.p <= 0)) return false;
         if (state.query) {
-          const hay = `${o.c} ${o.n} ${o.bd} ${o.sd || ''} ${o.er} ${o.st} ${metaOf(o.s).short_name}`.toLowerCase();
+          const hay = `${o.c} ${o.n} ${o.bd} ${o.sd || ''} ${o.er} ${o.st} ${o.legacy ? '旧版归档' : '新版'} ${metaOf(o.s).short_name}`.toLowerCase();
           if (!hay.includes(state.query)) return false;
         }
         return true;
@@ -653,7 +676,7 @@
         }
       });
 
-      // 实时统计条（区分持仓中与已完结 + 账户实时资产价值）
+      // 实时统计条（实时资产价值在选「全部方案」时同样只统计 S1-S4 4套实战赛马资产）
       const n = rows.length;
       const openRows = rows.filter(o => o.st === 'OPEN');
       const closedRows = rows.filter(o => o.st === 'CLOSED');
@@ -663,7 +686,7 @@
       const openCost = openRows.reduce((s, o) => s + o.cost, 0);
 
       const scopeAccounts = state.strategy === 'ALL'
-        ? (DATA.accounts || [])
+        ? (DATA.accounts || []).filter(a => RACE_STRATEGIES.includes(a.strategy_name))
         : (DATA.accounts || []).filter(a => a.strategy_name === state.strategy);
       const liveAsset = scopeAccounts.reduce((s, a) => s + (a.live_equity ?? a.equity ?? 0), 0);
       const liveInit = scopeAccounts.reduce((s, a) => s + (a.initial_capital ?? 100000), 0);
@@ -672,15 +695,16 @@
       const liveDiff = liveAsset - liveInit;
       const liveRetPct = liveInit > 0 ? (liveDiff / liveInit * 100) : 0;
       const assetTip = `现金 ${fmtMoney(liveCash)} + 持仓市值 ${fmtMoney(liveMv)}`;
+      const assetLabel = state.strategy === 'ALL' ? '4套赛马实时资产' : '实时资产价值';
 
       document.getElementById('trades-summary').innerHTML = `
-        <div class="sum-cell"><div class="m-lbl">累计购买笔数</div><div class="m-val">${n} 笔</div></div>
+        <div class="sum-cell"><div class="m-lbl">筛选记录笔数</div><div class="m-val">${n} 笔</div></div>
         <div class="sum-cell"><div class="m-lbl">持仓中 / 已平仓</div><div class="m-val"><span style="color:var(--accent)">${openRows.length}</span> / ${closedRows.length}</div></div>
-        <div class="sum-cell"><div class="m-lbl">已完结胜率</div><div class="m-val">${wr}</div></div>
-        <div class="sum-cell"><div class="m-lbl">已实现净盈亏</div><div class="m-val ${clsSign(closedRows.length ? realizedPnl : 0)}">${closedRows.length ? fmtSignedMoney(realizedPnl) : '¥0.00'}</div></div>
+        <div class="sum-cell"><div class="m-lbl">筛选完结胜率</div><div class="m-val">${wr}</div></div>
+        <div class="sum-cell"><div class="m-lbl">筛选已实现盈亏</div><div class="m-val ${clsSign(closedRows.length ? realizedPnl : 0)}">${closedRows.length ? fmtSignedMoney(realizedPnl) : '¥0.00'}</div></div>
         <div class="sum-cell"><div class="m-lbl">当前持仓投入</div><div class="m-val">${fmtMoney(openCost)}</div></div>
         <div class="sum-cell" title="${assetTip}">
-          <div class="m-lbl">实时资产价值</div>
+          <div class="m-lbl">${assetLabel}</div>
           <div class="m-val ${clsSign(liveDiff)}">${fmtMoney(liveAsset)} <span style="font-size:11px;font-weight:700;">(${fmtPct(liveRetPct)})</span></div>
         </div>
       `;
@@ -732,11 +756,13 @@
                 const noteTxt = (isOpen && o.stop && o.tp)
                   ? `止损¥${o.stop.toFixed(2)} / 止盈¥${o.tp.toFixed(2)}`
                   : o.er;
+                const legacyBadge = o.legacy ? '<span class="tag-legacy">旧版归档</span>' : '';
+                const resBadge = o.res >= 2 ? `<span class="tag-resonance">🔥 ${o.res}/4共振</span>` : '';
                 return `
                   <tr>
-                    <td class="left">${statusPill}</td>
+                    <td class="left">${statusPill}${legacyBadge}</td>
                     <td class="left"><span class="strat-tag"><i class="swatch" style="background:${m.color};width:8px;height:8px;"></i>${escHtml(m.short_name)}</span></td>
-                    <td class="left"><div class="stock-cell"><span class="stock-name">${escHtml(o.n)}</span><span class="stock-code-sm">${escHtml(o.c)}</span></div></td>
+                    <td class="left"><div class="stock-cell"><span class="stock-name">${escHtml(o.n)}</span><span class="stock-code-sm">${escHtml(o.c)}</span>${resBadge}</div></td>
                     <td>${escHtml(o.bd)}<div style="font-size:11px;color:var(--muted);">¥${Number(o.bp).toFixed(3)}</div></td>
                     <td>${sellCell}</td>
                     <td>${o.sh}股<div style="font-size:11px;color:var(--muted);">${fmtMoney(o.cost)}</div></td>
@@ -772,10 +798,12 @@
         const extraLine = (isOpen && o.stop && o.tp)
           ? `<div>止损 / 止盈：<b>¥${o.stop.toFixed(2)} / ¥${o.tp.toFixed(2)}</b></div>`
           : `<div>${isOpen ? '费用' : '离场原因'}：<b>${isOpen ? '¥' + Number(o.f).toFixed(2) : escHtml(o.er)}</b></div>`;
+        const legacyTagM = o.legacy ? '<span class="tag-legacy">旧版归档</span>' : '';
+        const resTagM = o.res >= 2 ? `<span class="tag-resonance">🔥 ${o.res}/4共振</span>` : '';
         mobileBody += `
           <div class="trade-item" style="border-left-color:${m.color};">
             <div class="trade-top">
-              <div><span class="stock-title">${escHtml(o.n)}</span><span class="stock-code">${escHtml(o.c)} · ${escHtml(m.short_name)}</span></div>
+              <div><span class="stock-title">${escHtml(o.n)}</span><span class="stock-code">${escHtml(o.c)} · ${escHtml(m.short_name)}</span>${legacyTagM}${resTagM}</div>
               ${topPill}
             </div>
             <div class="trade-meta">
