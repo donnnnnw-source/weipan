@@ -310,10 +310,77 @@
     .nav-ico { font-size: 17px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
+    .gate-locked { display: none !important; }
+
+    /* 熟人私享入口口令门禁（仅未验证时全屏展示） */
+    .invite-gate-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at 50% 18%, #101d38 0%, #070d1b 70%);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .invite-card {
+      width: 100%; max-width: 440px;
+      background: #111a2e;
+      border: 1px solid rgba(148,163,184,0.22);
+      border-radius: 16px;
+      padding: 30px 28px 24px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.55);
+    }
+    .invite-title {
+      font-size: 21px; font-weight: 800; color: #f8fafc;
+      display: flex; align-items: center; gap: 8px;
+      letter-spacing: 0.2px;
+    }
+    .invite-desc {
+      margin-top: 10px; font-size: 13px; line-height: 1.65;
+      color: #94a3b8;
+    }
+    .invite-form { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .invite-input {
+      width: 100%; height: 44px; padding: 0 14px;
+      background: #0a1122; color: #f1f5f9;
+      border: 1px solid rgba(148,163,184,0.24); border-radius: 10px;
+      font-size: 14px; outline: none; transition: border-color 0.15s ease;
+    }
+    .invite-input::placeholder { color: #64748b; }
+    .invite-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.16); }
+    .invite-err {
+      display: none; font-size: 12.5px; color: #f87171;
+      margin-top: -2px; padding-left: 2px;
+    }
+    .invite-err.show { display: block; }
+    .invite-btn {
+      margin-top: 6px; width: 100%; height: 44px;
+      background: #3b82f6; color: #ffffff;
+      border: none; border-radius: 10px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+    .invite-btn:hover { background: #2563eb; }
+    .invite-btn:active { transform: scale(0.99); }
+    .invite-foot {
+      margin-top: 14px; text-align: center;
+      font-size: 11.5px; color: #64748b; line-height: 1.5;
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="invite-gate-overlay" id="invite-gate">
+  <div class="invite-card">
+    <div class="invite-title"><span>🔒</span><span>熟人私享 · 投研工作台</span></div>
+    <div class="invite-desc">本工具仅供内部朋友体验与模拟演练。实盘策略信号与模拟账户数据持续更新，请勿外传访问口令。</div>
+    <form class="invite-form" onsubmit="return submitInviteGate(event)">
+      <input type="text" id="invite-nick" class="invite-input" maxlength="20" autocomplete="nickname" placeholder="输入你的昵称（可选，如：张三）" />
+      <input type="password" id="invite-code" class="invite-input" autocomplete="off" placeholder="请输入熟人邀请口令" />
+      <div class="invite-err" id="invite-err">邀请口令无效或已作废，请核对后重试</div>
+      <button type="submit" class="invite-btn">验证进入工作台</button>
+    </form>
+    <div class="invite-foot">验证通过后本机 30 天免重复输入 · 仅用于数据研究不构成投资建议</div>
+  </div>
+</div>
+
+  <div class="wrap gate-locked" id="app-wrap">
     <div class="topbar">
       <div>
         <div class="title">A股尾盘量化 · 实盘模拟看板</div>
@@ -323,6 +390,7 @@
         <div class="badge-live" id="live-status-badge"><span class="dot-pulse" id="live-dot"></span><span id="live-status-text">30s 实时盯盘</span></div>
         <button class="mini-btn" id="btn-refresh-now" onclick="triggerLiveRefresh(true)">↻ 刷新</button>
         <button class="mini-btn" id="btn-toggle-auto" onclick="toggleAutoRefresh()">⏸ 暂停</button>
+        <button class="mini-btn" id="btn-gate-lock" style="display:none" title="锁定并退出当前邀请口令" onclick="lockInviteGate()">🔒</button>
       </div>
     </div>
 
@@ -399,7 +467,7 @@
     </div>
   </div>
 
-  <nav class="bottom-nav">
+  <nav class="bottom-nav gate-locked" id="app-nav">
     <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')"><span class="nav-ico">📊</span>总览</button>
     <button class="nav-btn" data-tab="positions" onclick="switchTab('positions')"><span class="nav-ico">💼</span>持仓</button>
     <button class="nav-btn" data-tab="trades" onclick="switchTab('trades')"><span class="nav-ico">📋</span>购买明细</button>
@@ -407,7 +475,9 @@
   </nav>
 
   <script>
-    const DATA = {"updated_at":"2026-12-01 16:31:19","index_latest":{"index_code":"000001","trade_date":"2026-12-01","open":3644.2,"close":3653.22,"high":3667.18,"low":3640.41,"volume":546740435.0,"amount":887296260000.0,"pct_chg":-0.58},"market_state":{"trade_date":"2026-12-01","p_bull_pct":42.6,"bull_trend":false,"ma20_rising":false},"strategy_order":["S0_Baseline","S1_RegimeFilter","S2_MultiFactor_Rank","S3_VolScaled_DynamicExit","S4_Pullback_Swing","S5_Aggressive_Alpha"],"strategy_meta":{"S0_Baseline":{"short_name":"S0 原版8步(对照)","color":"#94a3b8","desc":"原版杨永兴8步法（基准对照）"},"S1_RegimeFilter":{"short_name":"S1 状态坍塌防守","color":"#38bdf8","desc":"状态坍塌防守派：S4信号 + 牛市概率<22%防守 + 涨停续持 / Top2 / +10%止盈"},"S2_MultiFactor_Rank":{"short_name":"S2 正交5因子","color":"#a78bfa","desc":"横截面正交5因子派：低换手正交Z-Score + 状态防守 + 涨停续持 / 3仓"},"S3_VolScaled_DynamicExit":{"short_name":"S3 贝叶斯半凯利","color":"#f59e0b","desc":"贝叶斯半凯利派：后验半凯利仓位 + 反脆弱缩仓 + 涨停续持 / 3仓"},"S4_Pullback_Swing":{"short_name":"S4 主力低吸(Top2)","color":"#10b981","desc":"主力冠军 S4-V3：MA20多头门控 + 低波缩量低吸 + 涨停续持 / Top2 / +10%止盈"},"S5_Aggressive_Alpha":{"short_name":"S5 进取抢跑(100%+)","color":"#f43f5e","desc":"进取抢跑派：结构底部抢跑(>50%站MA20) + 非对称重炮(60/35) + 涨停续持 / +11%止盈"}},"paper_meta":{"epoch_date":"2026-12-01","first_buy_date":null,"last_buy_date":null,"total_orders":0,"open_count":0,"closed_count":0},"backtest_meta":{"run_id":"BT_20261201_111459","start_date":"2025-09-23","end_date":"2026-11-30"},"accounts":[{"strategy_name":"S0_Baseline","short_name":"S0 原版8步(对照)","desc":"原版杨永兴8步法（基准对照）","color":"#94a3b8","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"live_mv":0,"live_equity":100000.0,"live_pnl":0.0,"live_return_pct":0.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0,"all_orders_count":0},{"strategy_name":"S1_RegimeFilter","short_name":"S1 状态坍塌防守","desc":"状态坍塌防守派：S4信号 + 牛市概率<22%防守 + 涨停续持 / Top2 / +10%止盈","color":"#38bdf8","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"live_mv":0,"live_equity":100000.0,"live_pnl":0.0,"live_return_pct":0.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0,"all_orders_count":0},{"strategy_name":"S2_MultiFactor_Rank","short_name":"S2 正交5因子","desc":"横截面正交5因子派：低换手正交Z-Score + 状态防守 + 涨停续持 / 3仓","color":"#a78bfa","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"live_mv":0,"live_equity":100000.0,"live_pnl":0.0,"live_return_pct":0.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0,"all_orders_count":0},{"strategy_name":"S3_VolScaled_DynamicExit","short_name":"S3 贝叶斯半凯利","desc":"贝叶斯半凯利派：后验半凯利仓位 + 反脆弱缩仓 + 涨停续持 / 3仓","color":"#f59e0b","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"live_mv":0,"live_equity":100000.0,"live_pnl":0.0,"live_return_pct":0.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0,"all_orders_count":0},{"strategy_name":"S4_Pullback_Swing","short_name":"S4 主力低吸(Top2)","desc":"主力冠军 S4-V3：MA20多头门控 + 低波缩量低吸 + 涨停续持 / Top2 / +10%止盈","color":"#10b981","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"live_mv":0,"live_equity":100000.0,"live_pnl":0.0,"live_return_pct":0.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0,"all_orders_count":0},{"strategy_name":"S5_Aggressive_Alpha","short_name":"S5 进取抢跑(100%+)","desc":"进取抢跑派：结构底部抢跑(>50%站MA20) + 非对称重炮(60/35) + 涨停续持 / +11%止盈","color":"#f43f5e","initial_capital":100000.0,"cash":100000.0,"equity":100000.0,"live_mv":0,"live_equity":100000.0,"live_pnl":0.0,"live_return_pct":0.0,"pnl":0.0,"return_pct":0.0,"total_trades":0,"win_trades":0,"win_rate":0.0,"open_count":0,"all_orders_count":0}],"open_positions":[],"real_orders":[],"equity_curve":{"dates":["2026-12-01"],"series":{"S0_Baseline":{"name":"S0 原版8步(对照)","color":"#94a3b8","values":[100000.0]},"S1_RegimeFilter":{"name":"S1 状态坍塌防守","color":"#38bdf8","values":[100000.0]},"S2_MultiFactor_Rank":{"name":"S2 正交5因子","color":"#a78bfa","values":[100000.0]},"S3_VolScaled_DynamicExit":{"name":"S3 贝叶斯半凯利","color":"#f59e0b","values":[100000.0]},"S4_Pullback_Swing":{"name":"S4 主力低吸(Top2)","color":"#10b981","values":[100000.0]},"S5_Aggressive_Alpha":{"name":"S5 进取抢跑(100%+)","color":"#f43f5e","values":[100000.0]}}},"backtest":[{"strategy_name":"S5_Aggressive_Alpha","short_name":"S5 进取抢跑(100%+)","color":"#f43f5e","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":207283.54,"total_return_pct":107.28,"win_rate_pct":51.1,"payoff_ratio":2.66,"sharpe_ratio":2.6,"max_drawdown_pct":7.08,"trade_count":45,"p_value":0.001},{"strategy_name":"S4_Pullback_Swing","short_name":"S4 主力低吸(Top2)","color":"#10b981","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":169851.7,"total_return_pct":69.85,"win_rate_pct":47.7,"payoff_ratio":2.5,"sharpe_ratio":2.14,"max_drawdown_pct":9.31,"trade_count":44,"p_value":0.007},{"strategy_name":"S1_RegimeFilter","short_name":"S1 状态坍塌防守","color":"#38bdf8","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":167614.92,"total_return_pct":67.61,"win_rate_pct":47.7,"payoff_ratio":2.52,"sharpe_ratio":2.09,"max_drawdown_pct":9.31,"trade_count":44,"p_value":0.007},{"strategy_name":"S2_MultiFactor_Rank","short_name":"S2 正交5因子","color":"#a78bfa","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":140460.01,"total_return_pct":40.46,"win_rate_pct":40.9,"payoff_ratio":2.54,"sharpe_ratio":1.72,"max_drawdown_pct":10.48,"trade_count":66,"p_value":0.022},{"strategy_name":"S3_VolScaled_DynamicExit","short_name":"S3 贝叶斯半凯利","color":"#f59e0b","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":130708.43,"total_return_pct":30.71,"win_rate_pct":41.3,"payoff_ratio":2.62,"sharpe_ratio":1.48,"max_drawdown_pct":9.93,"trade_count":63,"p_value":0.017},{"strategy_name":"S0_Baseline","short_name":"S0 原版8步(对照)","color":"#94a3b8","start_date":"2025-09-23","end_date":"2026-11-30","final_capital":13265.71,"total_return_pct":-86.73,"win_rate_pct":23.9,"payoff_ratio":0.84,"sharpe_ratio":-8.17,"max_drawdown_pct":86.73,"trade_count":272,"p_value":1.0}]};
+    let DATA = null;
+    const GATE_BUNDLE = {"enabled":true,"ttl_days":30,"nonce":"44d53fb6be2e4448eea8456148409f99","mac":"44fce03b571f75a7dceebbc6b68c113b4399a8404f115c747d7ed4404e86078a","ct":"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","env":{"bb4de701286dbba3":"T1uAnD4wjpbSvTricbpkUbYVf0m+iOzU53DG/spveaw=","149b31bbf251097c":"sy714juF6DHQpDQJkiEqwc4QBwK9ihhYll2DBCnEy4Q=","f34360f0e9b85e12":"59l8kRj858QVViGWPma4s1h9INP/nUcW34i7ZXtJTTM=","6b8770cffc137866":"xifiLmfOFu57NAR52OpZpmJYE/3r3WB4fTpmi+WMm5I=","015e975c07a15b8b":"wVru9WxH5OovIvdsY3rEwAkjkfKmYr7ZrkuRQP8Q9rg="}};
+    const GATE_STORAGE_KEY = 'weipan_invite_auth_v1';
     const PAGE_SIZE = 40;
     const state = {
       strategy: 'ALL',
@@ -1071,29 +1141,227 @@
       updateLiveBadge();
     }
 
-    renderHeaderAndHero();
-    renderStrategies();
-    renderEquityChart();
-    renderPositions();
-    renderOrders();
-    renderBacktest();
-    updateLiveBadge();
+    let dashboardBooted = false;
+    function bootDashboard() {
+      if (dashboardBooted || !DATA) return;
+      dashboardBooted = true;
+      const wrap = document.getElementById('app-wrap');
+      const nav = document.getElementById('app-nav');
+      const gate = document.getElementById('invite-gate');
+      if (wrap) wrap.classList.remove('gate-locked');
+      if (nav) nav.classList.remove('gate-locked');
+      if (gate) gate.style.display = 'none';
 
-    // 页面打开立即刷新一次最新盘口，随后在交易时段每 30 秒精准倒计时自动盯盘
-    triggerLiveRefresh(false);
-    setInterval(() => {
-      if (!liveState.auto || liveState.busy) return;
-      if (!isAShareTradingTime()) {
-        updateLiveBadge();
+      renderHeaderAndHero();
+      renderStrategies();
+      renderEquityChart();
+      renderPositions();
+      renderOrders();
+      renderBacktest();
+      updateLiveBadge();
+
+      // 页面解锁后立即刷新一次最新盘口，随后在交易时段每 30 秒精准倒计时自动盯盘
+      triggerLiveRefresh(false);
+      setInterval(() => {
+        if (!liveState.auto || liveState.busy) return;
+        if (!isAShareTradingTime()) {
+          updateLiveBadge();
+          return;
+        }
+        liveState.countdown -= 1;
+        if (liveState.countdown <= 0) {
+          triggerLiveRefresh(false);
+        } else {
+          updateLiveBadge();
+        }
+      }, 1000);
+    }
+
+    // 零外部依赖标准 SHA-256（兼容 HTTPS 与本地 file:// 直接打开）
+    const SHA256_K = new Uint32Array([
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ]);
+    function sha256Bytes(bytes) {
+      const len = bytes.length;
+      const bitHi = Math.floor((len * 8) / 0x100000000);
+      const bitLo = (len * 8) >>> 0;
+      const padLen = ((len + 9 + 63) & ~63);
+      const buf = new Uint8Array(padLen);
+      buf.set(bytes);
+      buf[len] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(padLen - 8, bitHi, false);
+      dv.setUint32(padLen - 4, bitLo, false);
+      let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+      let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+      const w = new Uint32Array(64);
+      for (let i = 0; i < padLen; i += 64) {
+        for (let t = 0; t < 16; t++) w[t] = dv.getUint32(i + t * 4, false);
+        for (let t = 16; t < 64; t++) {
+          const s0 = ((w[t - 15] >>> 7) | (w[t - 15] << 25)) ^ ((w[t - 15] >>> 18) | (w[t - 15] << 14)) ^ (w[t - 15] >>> 3);
+          const s1 = ((w[t - 2] >>> 17) | (w[t - 2] << 15)) ^ ((w[t - 2] >>> 19) | (w[t - 2] << 13)) ^ (w[t - 2] >>> 10);
+          w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+        for (let t = 0; t < 64; t++) {
+          const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+          const ch = (e & f) ^ ((~e) & g);
+          const tmp1 = (h + S1 + ch + SHA256_K[t] + w[t]) >>> 0;
+          const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const tmp2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + tmp1) >>> 0;
+          d = c; c = b; b = a; a = (tmp1 + tmp2) >>> 0;
+        }
+        h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+        h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+      }
+      const out = new Uint8Array(32);
+      const odv = new DataView(out.buffer);
+      [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, idx) => odv.setUint32(idx * 4, v, false));
+      return out;
+    }
+    const UTF8_ENC = new TextEncoder();
+    const UTF8_DEC = new TextDecoder('utf-8');
+    function bytesToHex(u8) { return Array.from(u8, b => b.toString(16).padStart(2, '0')).join(''); }
+    function hexToBytes(hex) {
+      const out = new Uint8Array(hex.length / 2);
+      for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+      return out;
+    }
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    function concatBytes(...arrs) {
+      const tot = arrs.reduce((s, a) => s + a.length, 0);
+      const out = new Uint8Array(tot);
+      let off = 0;
+      arrs.forEach(a => { out.set(a, off); off += a.length; });
+      return out;
+    }
+    function sha256HexStr(str) { return bytesToHex(sha256Bytes(UTF8_ENC.encode(str))); }
+
+    function unlockWithKeyHex(userKeyHex) {
+      if (!GATE_BUNDLE || !GATE_BUNDLE.enabled) return true;
+      const envId = sha256HexStr('id:' + userKeyHex).slice(0, 16);
+      const envB64 = GATE_BUNDLE.env && GATE_BUNDLE.env[envId];
+      if (!envB64) return false;
+
+      const wrapped = b64ToBytes(envB64);
+      const wrapPad = sha256Bytes(UTF8_ENC.encode('wrap:' + userKeyHex + ':' + GATE_BUNDLE.nonce));
+      const masterKey = new Uint8Array(32);
+      for (let i = 0; i < 32; i++) masterKey[i] = wrapped[i] ^ wrapPad[i];
+
+      const ct = b64ToBytes(GATE_BUNDLE.ct);
+      const macCheck = bytesToHex(sha256Bytes(concatBytes(masterKey, UTF8_ENC.encode('mac'), ct)));
+      if (macCheck !== GATE_BUNDLE.mac) return false;
+
+      const nonce = hexToBytes(GATE_BUNDLE.nonce);
+      const plain = new Uint8Array(ct.length);
+      const ctrBuf = new Uint8Array(4);
+      const ctrView = new DataView(ctrBuf.buffer);
+      let blk = 0;
+      for (let off = 0; off < ct.length; off += 32) {
+        ctrView.setUint32(0, blk++, false);
+        const ks = sha256Bytes(concatBytes(masterKey, nonce, ctrBuf));
+        const end = Math.min(32, ct.length - off);
+        for (let j = 0; j < end; j++) plain[off + j] = ct[off + j] ^ ks[j];
+      }
+      try {
+        DATA = JSON.parse(UTF8_DEC.decode(plain));
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function showLockBtn(nick) {
+      const btn = document.getElementById('btn-gate-lock');
+      if (!btn || !GATE_BUNDLE || !GATE_BUNDLE.enabled) return;
+      btn.style.display = 'inline-flex';
+      btn.textContent = nick ? `🔒 ${nick}` : '🔒';
+    }
+
+    function lockInviteGate() {
+      try { localStorage.removeItem(GATE_STORAGE_KEY); } catch (_) {}
+      location.reload();
+    }
+
+    function submitInviteGate(ev) {
+      if (ev) ev.preventDefault();
+      const nickEl = document.getElementById('invite-nick');
+      const codeEl = document.getElementById('invite-code');
+      const errEl = document.getElementById('invite-err');
+      const rawCode = (codeEl ? codeEl.value : '').trim().toUpperCase();
+      const nick = (nickEl ? nickEl.value : '').trim();
+      if (!rawCode) {
+        if (errEl) { errEl.textContent = '请输入熟人邀请口令'; errEl.classList.add('show'); }
+        return false;
+      }
+      const keyHex = sha256HexStr('weipan-gate-v1:' + rawCode);
+      if (unlockWithKeyHex(keyHex)) {
+        const ttlMs = ((GATE_BUNDLE.ttl_days || 30) * 86400 * 1000);
+        try {
+          localStorage.setItem(GATE_STORAGE_KEY, JSON.stringify({ keyHex, nick, exp: Date.now() + ttlMs }));
+        } catch (_) {}
+        if (errEl) errEl.classList.remove('show');
+        showLockBtn(nick);
+        bootDashboard();
+      } else {
+        if (errEl) { errEl.textContent = '邀请口令无效或已作废，请核对后重试'; errEl.classList.add('show'); }
+        if (codeEl) codeEl.focus();
+      }
+      return false;
+    }
+
+    (function initInviteGate() {
+      if (!GATE_BUNDLE || !GATE_BUNDLE.enabled) {
+        bootDashboard();
         return;
       }
-      liveState.countdown -= 1;
-      if (liveState.countdown <= 0) {
-        triggerLiveRefresh(false);
-      } else {
-        updateLiveBadge();
-      }
-    }, 1000);
+      // 1. 支持专属分享链接 ?code=XXXX 自动解锁并清除 URL 参数
+      try {
+        const sp = new URLSearchParams(location.search);
+        const qCode = (sp.get('code') || sp.get('invite') || '').trim().toUpperCase();
+        if (qCode) {
+          const keyHex = sha256HexStr('weipan-gate-v1:' + qCode);
+          if (unlockWithKeyHex(keyHex)) {
+            const ttlMs = ((GATE_BUNDLE.ttl_days || 30) * 86400 * 1000);
+            try { localStorage.setItem(GATE_STORAGE_KEY, JSON.stringify({ keyHex, nick: '', exp: Date.now() + ttlMs })); } catch (_) {}
+            try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
+            showLockBtn('');
+            bootDashboard();
+            return;
+          }
+        }
+      } catch (_) {}
+
+      // 2. 尝试读取本机 30 天免重输凭证（若口令被吊销则自动失效退回门禁）
+      try {
+        const saved = JSON.parse(localStorage.getItem(GATE_STORAGE_KEY) || 'null');
+        if (saved && saved.keyHex && saved.exp > Date.now()) {
+          if (unlockWithKeyHex(saved.keyHex)) {
+            showLockBtn(saved.nick || '');
+            bootDashboard();
+            return;
+          }
+          localStorage.removeItem(GATE_STORAGE_KEY);
+        }
+      } catch (_) {}
+
+      const codeInput = document.getElementById('invite-code');
+      if (codeInput) setTimeout(() => codeInput.focus(), 60);
+    })();
   </script>
 </body>
 </html>
